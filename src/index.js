@@ -2,7 +2,7 @@
    One Durable Object ("World") holds the database and every open connection. */
 import { DurableObject } from "cloudflare:workers";
 
-const DAY = 86400e3, SESSION = 60 * DAY, CODE_LIFE = 15 * 60e3, MAX_SAVE = 16384, MAX_MSG = 4096, MAX_PLAYERS = 60;
+const DAY = 86400e3, SESSION = 60 * DAY, CODE_LIFE = 15 * 60e3, MAX_SAVE = 49152, MAX_MSG = 4096, MAX_PLAYERS = 60;
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const rand = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
