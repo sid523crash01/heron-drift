@@ -34,7 +34,7 @@ h1{font-size:clamp(46px,11vw,92px);line-height:.92;font-weight:800;margin:0;lett
 </style>
 <section id="title"><svg id="mark" viewBox="0 0 58 58" fill="none" aria-hidden="true"><path d="M49 9A28 28 0 1 0 56 29" stroke="#ebebe6" stroke-width="1"/><path d="M14 45C16 28 28 14 50 8 47 27 34 41 14 45Z" stroke="#ebebe6" stroke-width="1"/><path d="M9 50 38 20" stroke="#ff5b1f" stroke-width="1.6"/></svg><h1>Heron Drift</h1>
 <p>Fly between the islands, build your robot, and fight other pilots.</p>
-<div><button id="go" class="main" disabled>Building the world</button></div>
+<div><button id="go" class="main" disabled>Building the world</button> <button type="button" id="ti" data-app hidden>Install app</button></div>
 <p class="how" id="how"></p></section>
 
 <style>
@@ -210,6 +210,7 @@ body.tdm.down #hud .act,body.tdm.down #hud .tb,body.tdm.down #stick{display:none
 <div class="row"><button type="button" id="aSwap"></button><button type="button" id="aForgot">Forgot password</button><button type="button" id="aBack">Back</button></div>
 <div class="row" style="margin-bottom:14px"><button type="button" data-app hidden>Install app</button></div>
 <p id="aNote">We store your email, your password in scrambled form, and your game progress. Other players see only your call sign and robot. You can delete your account in the menu.</p></form></section>
+<section id="ihelp" class="sheet" style="z-index:12" hidden><div role="dialog" aria-label="Install app"><h2>Install app</h2><p id="ihow"></p><div class="row"><button id="iopen" class="main">Open in Chrome</button><button id="ix">Close</button></div></div></section>
 <section id="pause" class="sheet" hidden><div role="dialog" aria-label="Menu"><h2>Hangar notes</h2>
 <p class="sv"></p><ul id="bests"></ul><details><summary>Fight move list</summary><ul class="mvl"></ul></details><p id="how2" style="font-size:15px"></p>
 <label for="sens">Look speed <input id="sens" type="range" min=".4" max="2" step=".1" value="1"></label>
@@ -3254,10 +3255,16 @@ boot0=true;step(.016);draw();go.disabled=false;go.textContent='Start flying';req
 }catch(e){console.error(e);go.textContent='This device could not start 3D graphics'}
 }
 </script><script>
-(()=>{let ask=null;const B=[...document.querySelectorAll('[data-app]')],show=v=>B.forEach(b=>b.hidden=!v);
+(()=>{let ask=null;const M=q=>matchMedia('(display-mode: '+q+')').matches,app=()=>M('fullscreen')&&!document.fullscreenElement||M('standalone')||navigator.standalone,B=[...document.querySelectorAll('[data-app]')],show=v=>B.forEach(b=>b.hidden=!v),H=document.getElementById('ihelp');
+const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua),droid=/Android/.test(ua),inApp=/; wv\)|FBAN|FBAV|Instagram|WhatsApp/.test(ua);
+if(!app())show(true);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show(true)});
-addEventListener('appinstalled',()=>{ask=null;show(false)});
-B.forEach(b=>b.addEventListener('click',async()=>{if(!ask)return;const a=ask;ask=null;show(false);a.prompt()}));
+addEventListener('appinstalled',()=>{ask=null;show(false);H.hidden=true});
+B.forEach(b=>b.addEventListener('click',async()=>{if(ask){const a=ask;ask=null;a.prompt();return}
+document.getElementById('ihow').textContent=ios?'In Safari, tap the Share button, then Add to Home Screen.':droid?(inApp?'This page is open inside another app. Open it in Chrome first, then tap Install app again.':'Tap the three dots at the top right of Chrome, then Add to Home screen or Install app. If the game is already installed, look for its icon in your app list.'):'Use the install icon in the address bar, or your browser menu, then Install.';
+document.getElementById('iopen').hidden=!droid;H.hidden=false}));
+document.getElementById('iopen').onclick=()=>{location.href='intent://'+location.host+'/#Intent;scheme=https;package=com.android.chrome;end'};
+document.getElementById('ix').onclick=()=>{H.hidden=true};
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})();
 </script>
 </body></html>
