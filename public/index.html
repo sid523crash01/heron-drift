@@ -199,17 +199,18 @@ body.tdm.down #hud .act,body.tdm.down #hud .tb,body.tdm.down #stick{display:none
 #auth h2{font-size:34px;line-height:1.05;margin:0 0 6px;font-weight:800}#auth p{margin:0 0 14px}#auth .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 #auth label,#delbox label{display:block;font-weight:600;margin-bottom:12px}
 #auth input,#delbox input{display:block;width:100%;min-height:48px;margin-top:4px;font:400 17px Saira,sans-serif;padding:0 12px;border:2px solid var(--deep);border-radius:4px 14px;background:#fff8ea;color:var(--deep);-webkit-user-select:text;user-select:text}
-#auth button[type=button]{background:#14262e1a;color:var(--deep)}#ab{width:100%}#aCode{font-size:28px!important;letter-spacing:.35em;text-align:center;min-height:60px!important;font-variant-numeric:tabular-nums}#auth [hidden]{display:none!important}#auth button:disabled{opacity:.55}#aerr,#delerr{color:#a3200f;font-weight:600;min-height:1.45em}#aNote{font-size:14px;margin:14px 0 0}
+#auth button[type=button]{background:#14262e1a;color:var(--deep)}#ab{width:100%}#aCode{letter-spacing:.08em;text-transform:uppercase}#aCode::placeholder{opacity:.35}#aKey{display:block;font:400 clamp(22px,7.2vw,30px)/1 var(--tech);letter-spacing:.06em;text-align:center;white-space:nowrap;padding:22px 6px;border:1px solid var(--ln);background:#050608;-webkit-user-select:all;user-select:all}#keyerr:empty{display:none}#auth [hidden]{display:none!important}#auth button:disabled{opacity:.55}#aerr,#delerr{color:#a3200f;font-weight:600;min-height:1.45em}#aNote{font-size:14px;margin:14px 0 0}
 #acct{border-top:1px solid #14262e33;margin-top:18px;padding-top:14px;font-size:15px}#who{overflow-wrap:anywhere}
 </style>
 <section id="auth" class="load"><form id="aform"><h2 id="ah"></h2><p id="ap"></p>
 <label for="aMail" id="fMail">Email<input id="aMail" type="email" autocomplete="email" inputmode="email" required maxlength="200"></label>
+<label for="aCode" id="fCode" hidden>Backup code<input id="aCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX"></label>
 <label for="aPass" id="fPass">Password, 8 characters or more<input id="aPass" type="password" maxlength="200"></label>
-<label for="aCode" id="fCode" hidden>6-digit code<input id="aCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<output id="aKey" hidden></output>
 <p id="aerr" role="alert"></p><button id="ab" class="main" type="submit"></button>
-<div class="row"><button type="button" id="aSwap"></button><button type="button" id="aAgain" hidden>Send a new code</button><button type="button" id="aBack" hidden>Use another email</button></div>
+<div class="row"><button type="button" id="aSwap"></button><button type="button" id="aForgot" hidden>Forgot password</button><button type="button" id="aCopy" hidden>Copy code</button><button type="button" id="aBack" hidden>Back</button></div>
 <div class="row" style="margin-bottom:14px"><button type="button" data-app hidden>Install app</button></div>
-<p id="aNote"><span>We store your email and your game progress. </span>Other players see only your call sign and robot. You can delete your account in the menu.</p></form></section>
+<p id="aNote">We store your email, your password and backup code in scrambled form, and your game progress. Other players see only your call sign and robot. You can delete your account in the menu.</p></form></section>
 <section id="ihelp" class="sheet" style="z-index:12" hidden><div role="dialog" aria-label="Install app"><h2>Install app</h2><p id="ihow"></p><div class="row"><button id="iopen" class="main">Open in Chrome</button><button id="ix">Close</button></div></div></section>
 <section id="pause" class="sheet" hidden><div role="dialog" aria-label="Menu"><h2>Hangar notes</h2>
 <p class="sv"></p><ul id="bests"></ul><details><summary>Fight move list</summary><ul class="mvl"></ul></details><p id="how2" style="font-size:15px"></p>
@@ -221,7 +222,7 @@ body.tdm.down #hud .act,body.tdm.down #hud .tb,body.tdm.down #stick{display:none
 <details><summary>Graphics</summary><label for="gfx">Quality <select id="gfx"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
 <div id="fxs"></div></details>
 <details><summary>Enter a code</summary><label for="dev">Code <input id="dev" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><button id="devgo" type="button">Enter</button></label><p id="devm" role="status" style="font-size:14px;margin:4px 0 0"></p></details>
-<div class="row"><button id="resume" class="main">Keep flying</button><button id="home">Back to start point</button></div><div id="acct"><div class="row"><button data-app hidden>Install app</button></div>Signed in as <b id="who"></b><div class="row"><button id="out">Sign out</button><button id="del">Delete account</button></div><div id="delbox" hidden><p style="margin-top:12px">This removes your account, robot and progress for good.</p><label for="delPass" id="delL">Password<input id="delPass" type="password" autocomplete="current-password"></label><p id="delerr" role="alert"></p><button id="delYes">Delete for good</button></div></div></div></section>
+<div class="row"><button id="resume" class="main">Keep flying</button><button id="home">Back to start point</button></div><div id="acct"><div class="row"><button data-app hidden>Install app</button></div>Signed in as <b id="who"></b><div class="row"><button id="newkey">New backup code</button><button id="out">Sign out</button><button id="del">Delete account</button></div><p id="keyerr" role="alert"></p><div id="delbox" hidden><p style="margin-top:12px">This removes your account, robot and progress for good.</p><label for="delPass">Password<input id="delPass" type="password" autocomplete="current-password"></label><p id="delerr" role="alert"></p><button id="delYes">Delete for good</button></div></div></div></section>
 <section id="result" class="sheet" hidden><div role="dialog" aria-label="Result"><h2 id="r1"></h2><p id="r2"></p><p id="r3" style="font-weight:600"></p><ul id="rl" hidden></ul>
 <div class="row"><button id="again" class="main">Play again</button><button id="leave">Fly on</button></div></div></section>
 
