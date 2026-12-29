@@ -30,7 +30,13 @@ Every later change you push goes live by itself.
 Players sign in with a 6-digit code sent to their email, so there is no password to forget.
 Until a mail account is connected, the game falls back to an email and a password.
 
-Connect a Gmail account (free, no domain needed, a separate account for the game is best):
+Easiest: Brevo (free, 300 emails a day, no domain needed).
+
+1. Make an account at https://www.brevo.com and confirm your email address. That address becomes the sender.
+2. Under Settings, SMTP & API, API keys, create an API key.
+3. In Cloudflare open Workers & Pages, heron-drift, Settings, Variables and Secrets. Add `BREVO_API_KEY` as a Secret, then choose Deploy.
+
+Or connect a Gmail account that offers app passwords (free, no domain needed, a separate account for the game is best):
 
 1. Turn on 2-Step Verification for that Google account.
 2. Create an app password at https://myaccount.google.com/apppasswords

@@ -1,9 +1,9 @@
 /* Heron Drift server: accounts, saved robots and the live sky.
    One Durable Object ("World") holds the database and every open connection. */
 import { DurableObject } from "cloudflare:workers";
-import { smtp } from "./mail.js";
+import { smtp, brevo } from "./mail.js";
 
-const DAY = 86400e3, SESSION = 60 * DAY, CODE_LIFE = 15 * 60e3, MAX_SAVE = 49152, MAX_MSG = 4096, MAX_PLAYERS = 60, MAIL_GAP = 45e3, MAIL_HOUR = 6, MAIL_DAY = 400;
+const DAY = 86400e3, SESSION = 60 * DAY, CODE_LIFE = 15 * 60e3, MAX_SAVE = 49152, MAX_MSG = 4096, MAX_PLAYERS = 60, MAIL_GAP = 45e3, MAIL_HOUR = 6, MAIL_DAY = 280;
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const rand = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -51,7 +51,7 @@ export class World extends DurableObject {
     h.push(now); this.hits.set(key, h);
     return h.length > n;
   }
-  get mail() { const e = this.env; return !!(e.GMAIL_USER && e.GMAIL_APP_PASSWORD || e.RESEND_API_KEY && e.MAIL_FROM); }
+  get mail() { const e = this.env; return !!(e.BREVO_API_KEY || e.GMAIL_USER && e.GMAIL_APP_PASSWORD || e.RESEND_API_KEY && e.MAIL_FROM); }
   /* emails a fresh code. key keeps a sign-in code from being used to delete an account, and the other way round */
   async send(email, key, why) {
     const now = Date.now();
@@ -66,7 +66,8 @@ export class World extends DurableObject {
     const text = `Your code to ${why} is ${code}\n\nIt works once, for 15 minutes. Never share it.\nIf you did not ask for it, you can ignore this email.`, subject = `${code} is your Heron Drift code`;
     const html = `<div style="font:16px/1.5 Arial,sans-serif;color:#14171c;max-width:420px"><p>Your code to ${why}:</p><p style="font-size:34px;letter-spacing:8px;margin:18px 0"><b>${code}</b></p><p>It works once, for 15 minutes. Never share it.</p><p style="color:#666;font-size:14px">If you did not ask for it, you can ignore this email.</p></div>`;
     try {
-      if (this.env.GMAIL_USER && this.env.GMAIL_APP_PASSWORD) await smtp(this.env, email, subject, text, html);
+      if (this.env.BREVO_API_KEY) await brevo(this.env, email, subject, text, html);
+      else if (this.env.GMAIL_USER && this.env.GMAIL_APP_PASSWORD) await smtp(this.env, email, subject, text, html);
       else { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + this.env.RESEND_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ from: this.env.MAIL_FROM, to: [email], subject, text, html }) }); if (!r.ok) throw new Error("resend " + r.status); }
       return reply({ need: "code" });
     } catch (x) {

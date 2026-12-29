@@ -21,3 +21,14 @@ export async function smtp(env, to, subject, text, html) {
   try { await Promise.race([talk(), new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), 15000); })]); }
   finally { clearTimeout(timer); s.closed?.catch(() => {}); s.close().catch(() => {}); }
 }
+
+/* Sends through Brevo with only an API key. The sender is MAIL_FROM, or else the address the Brevo account has confirmed. */
+let from = null;
+export async function brevo(env, to, subject, text, html) {
+  const api = (env.BREVO_URL || "https://api.brevo.com") + "/v3/", headers = { "api-key": env.BREVO_API_KEY.trim(), "content-type": "application/json", accept: "application/json" };
+  const call = async (path, body) => { const r = await fetch(api + path, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((r.status === 401 || r.status === 403 ? "login " : "brevo ") + r.status + " " + String(j.message || "").slice(0, 200)); return j; };
+  const email = env.MAIL_FROM?.replace(/^.*<|>.*$/g, "").trim() || (from ||= (await call("senders")).senders?.find((x) => x.active)?.email);
+  if (!email) throw new Error("login no confirmed sender");
+  await call("smtp/email", { sender: { name: "Heron Drift", email }, to: [{ email: to }], subject, textContent: text, htmlContent: html });
+}
