@@ -25,31 +25,30 @@ The last command prints your address, ending in `workers.dev`. Send that link to
 
 Every later change you push goes live by itself.
 
-## Check email addresses (recommended)
+## Sign-in codes by email
 
-At first, people sign up with an email and a password, and the address is not checked.
-There is also no way to reset a forgotten password. To send 6-digit codes for both:
+Players sign in with a 6-digit code sent to their email, so there is no password to forget.
+Until a mail account is connected, the game falls back to an email and a password.
 
-1. Make an account at https://resend.com, add a domain you own, and create an API key.
-2. Run these two commands and paste each value when asked:
+Connect a Gmail account (free, no domain needed, a separate account for the game is best):
 
-```
-npx wrangler secret put RESEND_API_KEY
-npx wrangler secret put MAIL_FROM
-```
+1. Turn on 2-Step Verification for that Google account.
+2. Create an app password at https://myaccount.google.com/apppasswords
+3. In Cloudflare open Workers & Pages, heron-drift, Settings, Variables and Secrets. Add two entries of type Secret:
+   `GMAIL_USER` (the full Gmail address) and `GMAIL_APP_PASSWORD` (the 16 letters), then choose Deploy.
 
-`MAIL_FROM` is the sender, such as `Heron Drift <play@yourdomain.com>`.
-
-Accounts made before this keep working without a code. Never put the API key in a file here.
+If you own a domain, `RESEND_API_KEY` and `MAIL_FROM` for https://resend.com work instead.
+Never put these values in a file here. Changing the Google password cancels app passwords, so make a new one after that.
 
 ## What is stored
 
-Email, a salted password hash, sign-in sessions and game progress. Players can delete their account
+Email, sign-in sessions, short-lived scrambled codes and game progress. Accounts made before codes were on also have a salted password hash until their first code sign-in. Players can delete their account
 in the menu. If you open the game to the public, add your own privacy notice and contact address.
 
 ## Files
 
 - `src/index.js` server: accounts, saves and the live connection
+- `src/mail.js` sends the codes
 - `public/index.html` the game
 - `public/online.js` sign-in screen and the browser side of the live connection
 - `public/three.min.js` three.js r160, MIT license

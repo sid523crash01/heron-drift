@@ -5,7 +5,7 @@
   const api = async (path, body) => {
     const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong. Try again."), { status: r.status });
+    if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong. Try again."), { status: r.status, sent: j.sent });
     return j;
   };
   let user = null, enter; const signedIn = new Promise((r) => (enter = r));
@@ -40,23 +40,36 @@
   window.claude = { use: async (n) => { if (!["room", "user", "db"].includes(n)) return null; await signedIn; return n === "room" ? room : n === "db" ? db : { id: async () => user.id }; } };
 
   /* sign-in screen */
-  const T = { register: ["Create your pilot", "Create account", "Your robot and progress are saved to this account."], login: ["Welcome back", "Sign in", "Pick up where you left off."], code: ["Check your email", "Confirm", "We sent a 6-digit code. It works for 15 minutes."], forgot: ["Reset your password", "Send code", "We will email you a 6-digit code."], reset: ["Choose a new password", "Save password", "Enter the 6-digit code from your email."] };
-  let mode = "register";
-  const show = (m, msg = "") => { mode = m; const [h, b, p] = T[m]; $("ah").textContent = h; $("ab").textContent = b; $("ap").textContent = p; $("aerr").textContent = msg;
-    $("fPass").hidden = m === "code" || m === "forgot"; $("fCode").hidden = m !== "code" && m !== "reset"; $("aPass").autocomplete = m === "login" ? "current-password" : "new-password";
-    $("aSwap").textContent = m === "register" ? "I have an account" : "Create an account"; $("aSwap").hidden = m === "code" || m === "reset"; $("aForgot").hidden = m !== "login"; $("aBack").hidden = m === "register" || m === "login"; $("aNote").hidden = m !== "register"; };
-  const done = (u, save) => { user = u; stored = save || null; $("auth").hidden = true; $("who").textContent = u.email; enter(); $("go")?.focus(); };
+  const T = { email: ["Sign in", "Email me a code", "Enter your email and we will send you a 6-digit code. New here? The same code makes your account."], code: ["Check your email", "Confirm", ""],
+    register: ["Create your pilot", "Create account", "Your robot and progress are saved to this account."], login: ["Welcome back", "Sign in", "Pick up where you left off."] };
+  let mode = "email", mail = true, wait = 0, tick = 0;
+  const again = () => { const s = Math.ceil((wait - Date.now()) / 1000), b = $("aAgain"); b.disabled = s > 0; b.textContent = s > 0 ? "New code in " + s : "Send a new code"; if (s <= 0) { clearInterval(tick); tick = 0; } };
+  const sent = () => { wait = Date.now() + 45000; clearInterval(tick); tick = setInterval(again, 500); again(); };
+  const show = (m, msg = "") => { mode = m; const [h, b, p] = T[m], pw = m === "register" || m === "login"; $("ah").textContent = h; $("ab").textContent = b; $("aerr").textContent = msg;
+    $("ap").textContent = m === "code" ? "We sent a 6-digit code to " + $("aMail").value.trim() + ". It works for 15 minutes. If you cannot see it, look in spam." : p;
+    $("fMail").hidden = m === "code"; $("fPass").hidden = !pw; $("fCode").hidden = $("aAgain").hidden = $("aBack").hidden = m !== "code"; $("aPass").autocomplete = m === "login" ? "current-password" : "new-password";
+    $("aSwap").textContent = m === "register" ? "I have an account" : "Create an account"; $("aSwap").hidden = !pw; $("aNote").hidden = m === "code" || m === "login";
+    $("aNote").firstElementChild.textContent = mail ? "We store your email and your game progress. " : "We store your email, your password in scrambled form, and your game progress. ";
+    if (m === "code") { $("aCode").value = ""; $("aCode").focus(); } };
+  const done = (u, save) => { user = u; stored = save || null; clearInterval(tick); $("auth").hidden = true; $("who").textContent = u.email; enter(); $("go")?.focus(); };
+  const say = (x) => (x instanceof TypeError ? "No connection. Check your internet and try again." : x.message);
   $("aSwap").onclick = () => show(mode === "register" ? "login" : "register");
-  $("aForgot").onclick = () => show("forgot"); $("aBack").onclick = () => show("login");
-  $("aform").onsubmit = async (e) => { e.preventDefault(); $("ab").disabled = true; $("aerr").textContent = "";
-    const email = $("aMail").value, pass = $("aPass").value, code = $("aCode").value;
-    try { const r = await api({ code: "verify" }[mode] || mode, { email, pass, code });
-      if (r.need) show(r.need); else { const me = await api("me"); if (!me.user) throw new Error("Your browser blocked the sign-in cookie. Allow cookies for this site and try again."); $("aPass").value = $("aCode").value = ""; done(me.user, me.save); } }
-    catch (x) { $("aerr").textContent = x instanceof TypeError ? "No connection. Check your internet and try again." : x.message; }
+  $("aBack").onclick = () => { show("email"); $("aMail").focus(); };
+  const ask = async () => { try { await api("code", { email: $("aMail").value }); show("code"); sent(); } catch (x) { if (!x.sent) throw x; show("code", x.message); if (!tick) sent(); } };
+  $("aAgain").onclick = async () => { $("aAgain").disabled = true; $("aerr").textContent = ""; try { await ask(); } catch (x) { $("aerr").textContent = say(x); again(); } };
+  $("aCode").oninput = () => { const c = $("aCode"), v = c.value.replace(/\D/g, "").slice(0, 6); if (v !== c.value) c.value = v; if (v.length === 6 && !$("ab").disabled) $("aform").requestSubmit(); };
+  $("aform").onsubmit = async (e) => { e.preventDefault(); if ($("ab").disabled) return; $("ab").disabled = true; $("aerr").textContent = "";
+    try {
+      if (mode === "email") await ask();
+      else { await api(mode === "code" ? "verify" : mode, { email: $("aMail").value, pass: $("aPass").value, code: $("aCode").value });
+        const me = await api("me"); if (!me.user) throw new Error("Your browser blocked the sign-in cookie. Allow cookies for this site and try again."); $("aPass").value = $("aCode").value = ""; done(me.user, me.save); } }
+    catch (x) { $("aerr").textContent = say(x); if (mode === "code") $("aCode").select(); if (x.status === 410) location.reload(); }
     $("ab").disabled = false; };
   $("out").onclick = async () => { await new Promise((r) => setTimeout(r, 0)); await api("logout", {}).catch(() => {}); location.reload(); };
-  $("del").onclick = () => { $("delbox").hidden = !$("delbox").hidden; $("delPass").focus(); };
-  $("delYes").onclick = async () => { try { await api("delete", { pass: $("delPass").value }); try { localStorage.removeItem("heron-drift-1"); } catch {} location.reload(); } catch (x) { $("delerr").textContent = x.message; } };
-  show("register");
-  api("me").then((r) => { if (r.user) done(r.user, r.save); else { $("auth").classList.remove("load"); } }).catch(() => { $("auth").classList.remove("load"); $("aerr").textContent = "No connection. Check your internet and try again."; });
+  /* deleting asks for proof too: a code by email, or the password while mail is not connected */
+  $("del").onclick = async () => { const b = $("delbox"); b.hidden = !b.hidden; if (b.hidden) return; $("delL").firstChild.textContent = mail ? "6-digit code" : "Password"; $("delPass").type = mail ? "text" : "password"; $("delPass").inputMode = mail ? "numeric" : "text"; $("delPass").autocomplete = mail ? "one-time-code" : "current-password"; $("delPass").value = ""; $("delerr").textContent = mail ? "Sending a code to your email." : ""; $("delPass").focus();
+    if (mail) try { await api("delete", {}); $("delerr").textContent = "We sent a code to your email. Enter it to delete your account."; } catch (x) { $("delerr").textContent = say(x); } };
+  $("delYes").onclick = async () => { const v = $("delPass").value.trim(); if (!v) { $("delerr").textContent = mail ? "Enter the code from your email." : "Enter your password."; return; } try { await api("delete", mail ? { code: v } : { pass: v }); try { localStorage.removeItem("heron-drift-1"); } catch {} location.reload(); } catch (x) { $("delerr").textContent = say(x); } };
+  show("email");
+  api("me").then((r) => { mail = r.mail !== false; if (r.user) done(r.user, r.save); else { show(mail ? "email" : "register"); $("auth").classList.remove("load"); } }).catch(() => { $("auth").classList.remove("load"); $("aerr").textContent = "No connection. Check your internet and try again."; });
 })();
