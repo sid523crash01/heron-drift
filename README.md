@@ -44,5 +44,7 @@ in the menu. If you open the game to the public, add your own privacy notice and
 - `public/three.min.js` three.js r160, MIT license
 - `public/fx/effekseer.*` Effekseer 1.80 for the web, MIT license. The `.efk` effects and textures were made for this game
 - `public/fx/jolt.*` Jolt Physics 1.1 for JavaScript, MIT license
+- `public/fx/kit.js`, `nav.wasm` N8AO (CC0), three-mesh-bvh, howler.js, recast-navigation-js (MIT)
+- `public/fx/light_*.bin`, `nav_*.bin`, `sfx.*` baked light, walking maps and sounds made for this game
 - Notices: `public/fx/LICENSES.txt`
 - `wrangler.jsonc` hosting settings
