@@ -161,16 +161,32 @@ export class World extends DurableObject {
   tell(text, not) { for (const w of this.ctx.getWebSockets()) if (w !== not) try { w.send(text); } catch {} }
   kick(uid) { for (const w of this.ctx.getWebSockets(uid)) try { w.close(4001, "signed out"); } catch {} }
   webSocketMessage(ws, msg) {
-    const { peer } = ws.deserializeAttachment() || {};
-    if (!peer || typeof msg !== "string" || msg.length > MAX_MSG) return;
+    const { peer, vc } = ws.deserializeAttachment() || {};
+    if (!peer) return;
+    if (typeof msg !== "string") return this.voice(ws, peer, vc, msg);
+    if (msg.length > MAX_MSG) return;
     const now = Date.now(), r = (ws.rate ||= { t: now, n: 0 });
     if (now - r.t > 1000) { r.t = now; r.n = 0; }
     if (++r.n > 50) return;
     let state; try { state = JSON.parse(msg); } catch { return; }
     if (!state || typeof state !== "object" || Array.isArray(state)) return;
+    // Choosing a voice channel: a squad room, or one side of a match. An empty name leaves.
+    if (typeof state.vc === "string") return ws.serializeAttachment({ peer, vc: state.vc.slice(0, 40) });
     const text = JSON.stringify({ from: peer, state });
     this.last.set(peer, text);
     this.tell(text, ws);
+  }
+  /* a small sound packet goes to everyone else in the same voice channel, and is not kept */
+  voice(ws, peer, vc, msg) {
+    if (!vc || !(msg.byteLength >= 8 && msg.byteLength <= 700)) return;
+    const now = Date.now(), r = (ws.vrate ||= { t: now, n: 0 });
+    if (now - r.t > 1000) { r.t = now; r.n = 0; }
+    if (++r.n > 40) return;
+    const out = new Uint8Array(6 + msg.byteLength);
+    for (let i = 0; i < 6; i++) out[i] = parseInt(peer.slice(i * 2, i * 2 + 2), 16);
+    out.set(new Uint8Array(msg), 6);
+    let n = 0;
+    for (const w of this.ctx.getWebSockets()) if (w !== ws && w.deserializeAttachment()?.vc === vc && ++n <= 7) try { w.send(out); } catch {}
   }
   gone(ws) {
     const { peer } = ws.deserializeAttachment() || {};

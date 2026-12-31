@@ -12,15 +12,18 @@
 
   /* live connection: newest state wins, about 30 a second at most, and it reconnects by itself */
   const room = (() => {
-    let ws, mine = {}, me = "", dirty = false, listeners = [], wait = 1000, peers = new Map(), list = [], told = false;
+    let ws, mine = {}, me = "", dirty = false, listeners = [], wait = 1000, peers = new Map(), list = [], told = false, vc = "", ear = null;
+    const tune = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ vc })); };
     const make = (peer, presence, same) => Object.freeze({ peer, by: null, isMe: same, sameTab: same, kind: "viewer", guest: false, presence: Object.freeze(presence), updatedAt: Date.now() });
     const tell = () => { if (told) return; told = true; setTimeout(() => { told = false; list = [...peers.values()]; for (const f of listeners) f({ peers: list, joined: [], left: [], updated: [] }); }, 8); };
     const push = () => { if (dirty && ws?.readyState === 1 && ws.bufferedAmount < 65536) { dirty = false; ws.send(JSON.stringify(mine)); } };
     setInterval(push, 33);
     const open = () => {
       ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/live");
-      ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; }
-        if (m.you) { peers = new Map(); me = m.you; peers.set(me, make(me, { ...mine }, true)); dirty = true; wait = 1000; }
+      ws.binaryType = "arraybuffer";
+      ws.onmessage = (e) => { let m;
+        if (typeof e.data !== "string") { const a = new Uint8Array(e.data); if (a.length > 13) ear?.([...a.subarray(0, 6)].map((x) => x.toString(16).padStart(2, "0")).join(""), a.slice(6)); return; } try { m = JSON.parse(e.data); } catch { return; }
+        if (m.you) { peers = new Map(); me = m.you; peers.set(me, make(me, { ...mine }, true)); dirty = true; wait = 1000; if (vc) tune(); }
         else if (m.gone) peers.delete(m.gone); else if (m.from && m.state && typeof m.state === "object") peers.set(m.from, make(m.from, m.state, false));
         tell(); };
       ws.onclose = (e) => { peers = new Map(); if (me) peers.set(me, make(me, { ...mine }, true)); tell(); if (e.code !== 4001) { setTimeout(open, wait); wait = Math.min(wait * 1.7, 15000); } };
@@ -29,6 +32,7 @@
     return Object.freeze({
       presence: async (patch) => { for (const k in patch) if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; dirty = true; if (me) peers.set(me, make(me, { ...mine }, true)); },
       onPeers: (f) => { listeners.push(f); tell(); return () => (listeners = listeners.filter((g) => g !== f)); },
+      voice: (c) => { vc = c || ""; tune(); }, sendVoice: (u) => { if (vc && ws?.readyState === 1 && ws.bufferedAmount < 24000) ws.send(u); }, onVoice: (f) => (ear = f),
       peers: () => list, connected: () => ws?.readyState === 1,
     });
   })();
